@@ -1,0 +1,54 @@
+sas.5000000000000f00-sas.5000000000000001-naa.55cd2e4000000001:
+   UID: sas.5000000000000f00-sas.5000000000000001-naa.55cd2e4000000001
+   Runtime Name: vmhba0:C0:T1:L0
+   Device: naa.55cd2e4000000001
+   Device Display Name: Local ATA Disk (naa.55cd2e4000000001)
+   Adapter: vmhba0
+   Channel: 0
+   Target: 1
+   LUN: 0
+   Plugin: NMP
+   State: active
+   Transport: sas
+   Adapter Identifier: sas.5000000000000f00
+   Target Identifier: sas.5000000000000001
+   Adapter Transport Details: 5000000000000f00
+   Target Transport Details: 5000000000000001
+   Maximum IO Size: 262144
+
+usb.vmhba32-usb.0:0-mpx.vmhba32:C0:T0:L0:
+   UID: usb.vmhba32-usb.0:0-mpx.vmhba32:C0:T0:L0
+   Runtime Name: vmhba32:C0:T0:L0
+   Device: mpx.vmhba32:C0:T0:L0
+   Device Display Name: Local USB Direct-Access (mpx.vmhba32:C0:T0:L0)
+   Adapter: vmhba32
+   Channel: 0
+   Target: 0
+   LUN: 0
+   Plugin: NMP
+   State: active
+   Transport: usb
+   Adapter Identifier: usb.vmhba32
+   Target Identifier: usb.0:0
+   Adapter Transport Details: Unavailable or path is unclaimed
+   Target Transport Details: Unavailable or path is unclaimed
+   Maximum IO Size: 32768
+
+sas.5000000000000f00-sas.5000c50000000009-naa.5000c50000000001:
+   UID: sas.5000000000000f00-sas.5000c50000000009-naa.5000c50000000001
+   Runtime Name: vmhba0:C0:T12:L0
+   Device: naa.5000c50000000001
+   Device Display Name: SEAGATE Serial Attached SCSI Disk (naa.5000c50000000001)
+   Adapter: vmhba0
+   Channel: 0
+   Target: 12
+   LUN: 0
+   Plugin: NMP
+   State: active
+   Transport: sas
+   Adapter Identifier: sas.5000000000000f00
+   Target Identifier: sas.5000c50000000009
+   Adapter Transport Details: 5000000000000f00
+   Target Transport Details: 5000c50000000009
+   Maximum IO Size: 262144
+

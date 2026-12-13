@@ -2,6 +2,10 @@
 
 This directory contains comprehensive unit tests for the `get_hba_hcl_link.py` script.
 
+The bundle reader, `vsan_bundle.py`, has its own tests in `test_vsan_bundle.py`, with
+trimmed bundle files in `fixtures/`. `python3 -m unittest` runs both suites;
+`run_tests.py` and the rest of this guide cover `get_hba_hcl_link.py` only.
+
 ## Test Files
 
 - `test_get_hba_hcl_link.py` - Main test suite with all unit tests

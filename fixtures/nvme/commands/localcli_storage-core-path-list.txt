@@ -1,0 +1,19 @@
+pcie.200-pcie.0:0-t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001
+   UID: pcie.200-pcie.0:0-t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001
+   Runtime Name: vmhba1:C0:T0:L0
+   Device: t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001
+   Device Display Name: Local NVMe Disk (t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001)
+   Adapter: vmhba1
+   Controller: Not Applicable
+   ANA group ID: 0
+   Channel: 0
+   Target: 0
+   NSID: 0
+   Plugin: HPP
+   State: active
+   Transport: pcie
+   Adapter Identifier: pcie.200
+   Target Identifier: pcie.0:0
+   Adapter Transport Details: Unavailable or path is unclaimed
+   Target Transport Details: Unavailable or path is unclaimed
+   Maximum IO Size: 131072

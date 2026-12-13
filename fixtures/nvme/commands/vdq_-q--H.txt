@@ -1,0 +1,9 @@
+DiskResults:
+      DiskResult[0]:
+            Name:  t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001
+        VSANUUID:  52000000-0000-0000-0000-000000000003
+           State:  In-use for VSAN
+          Reason:  None
+          IsSSD?:  1
+IsCapacityFlash?:  0
+          IsPDL?:  0

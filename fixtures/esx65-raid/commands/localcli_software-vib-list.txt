@@ -1,0 +1,5 @@
+Name                           Version                              Vendor   Acceptance Level  Install Date
+-----------------------------------------------------------------------------------------------------------
+lsi-mr3                        7.703.18.00-1OEM.650.0.0.4598673     Avago    VMwareCertified   2018-11-29
+vmkusb                         0.1-1vmw.650.1.36.7388607            VMW      VMwareCertified   2018-11-29
+vmw-ahci                       1.0.0-39vmw.650.1.26.5969303         VMW      VMwareCertified   2018-11-29
