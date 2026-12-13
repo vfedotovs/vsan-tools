@@ -1,0 +1,28 @@
+t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001
+   Display Name: Local NVMe Disk (t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001)
+   Has Settable Display Name: true
+   Size: 13736
+   Device Type: Direct-Access
+   Multipath Plugin: HPP
+   Devfs Path: /vmfs/devices/disks/t10.NVMe____INTEL_MEMPEK1W016GA_____________________PHBT00000000016D____00000001
+   Vendor: NVMe
+   Model: INTEL MEMPEK1W01
+   Sub NQN:
+   NVMe spec revision:
+   Is dispersed namespace: false
+   Is Pseudo: false
+   Status: on
+   Is RDM Capable: false
+   Is Local: true
+   Is Removable: false
+   Is VVOL PE: false
+   Is Offline: false
+   Is Perennially Reserved: false
+   Thin Provisioning Status: yes
+   VAAI Status: unsupported
+   Other UIDs: vml.0595b820b1ffabf0d682c548aaf536cd294a6cf4265a0c710428fcdc7e209a64b6
+   Is Shared Clusterwide: false
+   Is USB: false
+   Is Boot Device: false
+   Device Max Queue Depth: 127
+   IOs with competing worlds: 32

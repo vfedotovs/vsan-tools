@@ -1,0 +1,6 @@
+HBA Name  Driver    Link State  UID                   Capabilities  Description
+-------------------------------------------------------------------------------
+vmhba0    lsi_mr3   link-n/a    sas.5000000000000f00                (0000:02:00.0) Avago (LSI) PERC H730 Mini
+vmhba1    vmw_ahci  link-n/a    sata.vmhba1                         (0000:00:11.4) Intel Corporation Wellsburg AHCI Controller
+vmhba2    vmw_ahci  link-n/a    sata.vmhba2                         (0000:00:1f.2) Intel Corporation Wellsburg AHCI Controller
+vmhba32   vmkusb    link-n/a    usb.vmhba32                         () USB

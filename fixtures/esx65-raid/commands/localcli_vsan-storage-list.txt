@@ -1,0 +1,36 @@
+naa.5000c50000000001:
+   Device: naa.5000c50000000001
+   Display Name: naa.5000c50000000001
+   Is SSD: false
+   VSAN UUID: 52000000-0000-0000-0000-000000000001
+   VSAN Disk Group UUID: 52000000-0000-0000-0000-000000000002
+   VSAN Disk Group Name: naa.55cd2e4000000001
+   Used by this host: true
+   In CMMDS: true
+   On-disk format version: 5
+   Deduplication: false
+   Compression: false
+   Checksum: 14057960796502367672
+   Checksum OK: true
+   Is Capacity Tier: true
+   Encryption: false
+   DiskKeyLoaded: false
+
+naa.55cd2e4000000001:
+   Device: naa.55cd2e4000000001
+   Display Name: naa.55cd2e4000000001
+   Is SSD: true
+   VSAN UUID: 52000000-0000-0000-0000-000000000002
+   VSAN Disk Group UUID: 52000000-0000-0000-0000-000000000002
+   VSAN Disk Group Name: naa.55cd2e4000000001
+   Used by this host: true
+   In CMMDS: true
+   On-disk format version: 5
+   Deduplication: false
+   Compression: false
+   Checksum: 17920881871823075971
+   Checksum OK: true
+   Is Capacity Tier: false
+   Encryption: false
+   DiskKeyLoaded: false
+

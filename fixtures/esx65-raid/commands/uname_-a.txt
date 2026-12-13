@@ -1,0 +1,1 @@
+VMkernel esx01.example.com 6.5.0 #1 SMP Release build-7967591 Mar  7 2018 23:06:14 x86_64 x86_64 x86_64 ESXi

@@ -1,0 +1,25 @@
+DiskResults:
+      DiskResult[0]:
+            Name:  naa.5000c50000000001
+        VSANUUID:  52000000-0000-0000-0000-000000000001
+           State:  In-use for VSAN
+          Reason:  None
+          IsSSD?:  0
+IsCapacityFlash?:  0
+          IsPDL?:  0
+      DiskResult[8]:
+            Name:  naa.55cd2e4000000001
+        VSANUUID:  52000000-0000-0000-0000-000000000002
+           State:  In-use for VSAN
+          Reason:  None
+          IsSSD?:  1
+IsCapacityFlash?:  0
+          IsPDL?:  0
+      DiskResult[12]:
+            Name:  mpx.vmhba32:C0:T0:L0
+        VSANUUID:  
+           State:  Ineligible for use by VSAN
+          Reason:  Has partitions
+          IsSSD?:  0
+IsCapacityFlash?:  0
+          IsPDL?:  0

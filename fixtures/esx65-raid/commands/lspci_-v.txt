@@ -1,0 +1,15 @@
+0000:00:11.4 SATA controller Mass storage controller: Intel Corporation Wellsburg AHCI Controller [vmhba1]
+	 Class 0106: 8086:8d62
+
+0000:00:1a.0 USB controller Serial bus controller: Intel Corporation C610/X99 series chipset USB Enhanced Host Controller #2 [vmhba32]
+	 Class 0c03: 8086:8d2d
+
+0000:00:1f.2 SATA controller Mass storage controller: Intel Corporation Wellsburg AHCI Controller [vmhba2]
+	 Class 0106: 8086:8d02
+
+0000:01:00.0 Ethernet controller Network controller: Intel(R) 82599 10 Gigabit Dual Port Network Connection [vmnic0]
+	 Class 0200: 8086:10fb
+
+0000:02:00.0 RAID bus controller Mass storage controller: Avago (LSI) PERC H730 Mini [vmhba0]
+	 Class 0104: 1000:005d
+

@@ -34,6 +34,20 @@ VSAN HCL link:
 http://www.vmware.com/resources/compatibility/detail.php?deviceCategory=ssd&productid=56780
 ```
 
+## Read a vm-support bundle
+
+Print the ESXi release, the storage controllers and the disks vSAN uses, from one
+unpacked `vm-support` bundle or a folder holding several (Python 3.7 or later):
+
+```sh
+./vsan_bundle.py /path/to/bundle-or-folder
+```
+
+It reads the `vsan debug` listings when the bundle has them. ESXi 6.5 bundles lack
+those, so it takes the controllers from the storage adapter list, `lspci` and the
+vSAN health log. Anything the bundle does not record prints as `unknown`.
+It does not check the HCL yet, and leaves out network cards.
+
 ## Feature rodamp
 - [x] Controller(HBA) HCL URL extraction based on PCID (MVP)
 - [x] Dynamic all 4 device type URL extraction (HBA, ssd or nvme, hdd, nic) using PCID
