@@ -1,0 +1,79 @@
+{
+  "data": {
+    "controller": [
+      {
+        "id": 34859,
+        "model": "PERC H730 Mini",
+        "vendor": "Dell",
+        "vid": "1000",
+        "did": "005d",
+        "svid": "1028",
+        "ssid": "1f49",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=vsanio&productId=34859&persona=live"
+      },
+      {
+        "id": 40001,
+        "model": "PERC H730 Mini (second listing)",
+        "vendor": "Dell",
+        "vid": "1000",
+        "did": "005D",
+        "svid": "1028",
+        "ssid": "1F49",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=vsanio&productId=40001&persona=live"
+      },
+      {
+        "id": 50462,
+        "model": "3508-4G",
+        "vendor": "IEIT SYSTEMS Co., Ltd.",
+        "vid": "1000",
+        "did": "0016",
+        "svid": "1bd4",
+        "ssid": "f000",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=vsanio&productId=50462&persona=live"
+      }
+    ],
+    "ssd": [
+      {
+        "id": 40250,
+        "productid": "MO0400KEFHN",
+        "model": "736936-B21 HPE 400GB NVMe x4 WI SFF SCN SSD",
+        "vendor": "NVMe",
+        "vid": "8086",
+        "did": "0953",
+        "svid": "1590",
+        "ssid": "00BA",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=ssd&productId=40250&persona=live"
+      },
+      {
+        "id": 38824,
+        "productid": "INTEL SSDSC2BX800G4",
+        "model": "Intel SSD DC S3610 Series SSDSC2BX800G4 (800 GB, 2.5-inch)",
+        "vendor": "ATA",
+        "partnumber": "SSDSC2BX800G4",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=ssd&productId=38824&persona=live"
+      }
+    ],
+    "hdd": [
+      {
+        "id": 39279,
+        "productid": "ST1200MM0088",
+        "model": "1.2TB 10K RPM SAS 12Gbps 2.5in",
+        "vendor": "Seagate",
+        "partnumber": "WXPCX",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=hdd&productId=39279&persona=live"
+      }
+    ],
+    "nic": [
+      {
+        "id": 52097,
+        "model": "ThinkSystem Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port OCP Ethernet Adapter",
+        "vendor": "Lenovo",
+        "vid": "15b3",
+        "did": "101f",
+        "svid": "15b3",
+        "ssid": "0014",
+        "vcglink": "https://compatibilityguide.broadcom.com/detail?program=rdmanic&productId=52097&persona=live"
+      }
+    ]
+  }
+}

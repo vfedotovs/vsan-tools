@@ -98,7 +98,25 @@ The repository includes two trimmed bundles you can try it on:
 It reads the `vsan debug` listings when the bundle has them. ESXi 6.5 bundles lack
 those, so it takes the controllers from the storage adapter list, `lspci` and the
 vSAN health log. Anything the bundle does not record prints as `unknown`.
-It does not check the HCL yet, and leaves out network cards.
+It leaves out network cards.
+
+To also check the controllers and disks against the vSAN HCL, download `all.json`
+and pass it with `--all-json`:
+
+```sh
+curl -o all.json https://partnerweb.vmware.com/service/vsan/all.json
+./vsan_bundle.py /path/to/bundle-or-folder --all-json all.json
+```
+
+Each controller and disk then gets an `HCL:` line: `found:` followed by the HCL
+link or links, `no match`, or `cannot check` when the bundle does not record the
+full PCI ID (for example unknown subsystem IDs). Controllers and NVMe disks are
+matched by PCI ID. SAS and SATA disks have no PCI ID, so the model the bundle
+reports is looked up in the HDD or SSD list by model, product ID or part number,
+with the same matcher as the HDD and SSD options of `get_hba_hcl_link.py` (case
+and whitespace ignored, exact matches first, then partial ones). Bundles often
+shorten the model to 16 characters, so a disk can match several entries; every
+link is printed.
 
 The script takes exactly one argument. With none it prints its usage and exits
 with status 2; if the folder holds no bundle (a folder with `commands/`), it

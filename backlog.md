@@ -118,15 +118,15 @@ Total **14** items: **P0 0**, **P1 5**, **P2 9**.
 
 ### VST-005 [P1] Connect \`vsan_bundle.py\` to the HCL lookup
 
-- **Size:** M  |  **Status:** open  |  **Depends on:** VST-003, VST-004 for disks
+- **Size:** M  |  **Status:** done  |  **Depends on:** VST-003, VST-004 for disks
 - **Description:** The README says \`vsan_bundle.py\` "does not check the HCL yet", and the README roadmap's open item is "Implement PCID load from ESXI vm-support log bundle configuration files". PR #5 did the reading half: \`Controller.pci_id\` returns \`VID/DID/SVID/SSID\`, and NVMe disks copy their adapter's PCI IDs. Nothing passes those IDs to \`get_device_link\`. On bundles without the vSAN debug listings (ESXi 6.5), subsystem IDs can be missing, and the output then shows \`vid/did/?/?\`. SAS and SATA disks have no PCI IDs at all; the bundle gives their vendor, model and revision.
 - **Files affected:** \`vsan_bundle.py\`, \`get_hba_hcl_link.py\` (\`load_hcl_data\`, \`get_device_link\`), \`test_vsan_bundle.py\`, \`README.md\`
 - **Acceptance criteria:**
-  - [ ] \`vsan_bundle.py <folder>\` can load \`all.json\` (optional, so the current output still works without it) and prints the HCL link for each controller with a full PCI ID
-  - [ ] Controllers or NVMe disks with unknown subsystem IDs are reported as "cannot check" rather than "no match"
-  - [ ] SAS/SATA disks are matched by model or product ID, using VST-003 and VST-004
-  - [ ] Tests on \`fixtures/esx65-raid\` and \`fixtures/nvme\` with a small \`all.json\` fixture
-  - [ ] README updated; roadmap item ticked
+  - [x] \`vsan_bundle.py <folder>\` can load \`all.json\` (optional, so the current output still works without it) and prints the HCL link for each controller with a full PCI ID
+  - [x] Controllers or NVMe disks with unknown subsystem IDs are reported as "cannot check" rather than "no match"
+  - [x] SAS/SATA disks are matched by model or product ID, using VST-003 and VST-004
+  - [x] Tests on \`fixtures/esx65-raid\` and \`fixtures/nvme\` with a small \`all.json\` fixture
+  - [x] README updated; roadmap item ticked
 
 ### VST-006 [P2] Read network cards from a bundle (idea)
 
