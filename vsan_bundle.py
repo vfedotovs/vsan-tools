@@ -1,13 +1,21 @@
 #!/usr/bin/python3
 """Read the storage controllers and vSAN disks from unpacked ESXi vm-support bundles.
 
-Usage: vsan_bundle.py <folder>   (one bundle, or a folder holding several)
+Usage: vsan_bundle.py <folder> [--all-json all.json]
+       (one bundle, or a folder holding several)
+
+With --all-json, each controller and disk is also checked against the vSAN HCL
+file all.json, and its HCL result is printed under it.
 """
+import contextlib
+import io
 import os
 import re
 import sys
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Callable, List, Optional
+
+import get_hba_hcl_link
 
 
 @dataclass
@@ -296,7 +304,142 @@ def read_bundles(folder):
     return [read_host(b) for b in bundles if os.path.isdir(os.path.join(b, "commands"))]
 
 
-def format_host(host):
+# --- HCL check ---------------------------------------------------------------
+#
+# Devices with a full PCI ID are looked up with get_hba_hcl_link.get_device_link.
+# Disks without PCI IDs (SAS and SATA) can only be found by model or product ID.
+# main() passes those to DISK_MODEL_LOOKUP, a function (data, disk, dev_type) ->
+# list of matching all.json entries, each a dict with a "vcglink" key. An empty
+# list means no match. It is lookup_disk_by_model, which uses the shared name
+# matcher of VST-003 (SSD) and VST-004 (HDD).
+
+DiskModelLookup = Callable[[dict, "Disk", str], List[dict]]
+
+
+def lookup_disk_by_model(data, disk, dev_type):
+    """all.json entries of dev_type ("ssd" or "hdd") matching the disk's model.
+
+    The bundle reports the SCSI product ID as the model (often cut to 16
+    characters), so get_hba_hcl_link.find_devices_by_name compares it with the
+    model, product ID and part number of each entry: exact matches first, then
+    entries that contain it.
+    """
+    return get_hba_hcl_link.find_devices_by_name(data, dev_type, disk.model or "")
+
+
+DISK_MODEL_LOOKUP: Optional[DiskModelLookup] = lookup_disk_by_model
+
+
+class HclResult:
+    """What the HCL check found for one device."""
+
+    def __init__(self, status, links=(), detail=None):
+        self.status = status  # "found", "no match", "cannot check" or "not checked"
+        self.links = list(links)
+        self.detail = detail
+
+    def __str__(self):
+        if self.status == "found":
+            return "found: " + "; ".join(self.links)
+        return self.status + (": " + self.detail if self.detail else "")
+
+
+def load_hcl(path):
+    """Load all.json through get_hba_hcl_link.load_hcl_data, or return None on error.
+
+    load_hcl_data prints its own error and exits; here the error goes to stderr
+    and the caller decides the exit status.
+    """
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            return get_hba_hcl_link.load_hcl_data(path)
+    except SystemExit:
+        sys.stderr.write(out.getvalue())
+        return None
+
+
+def lookup_pci_id(data, dev_type, pci_id):
+    """HCL links for a full VID/DID/SVID/SSID in the controller, ssd or nic list.
+
+    get_device_link returns only its first match as text, so the same PCI ID is
+    looked up again in what is left, to list every match.
+    """
+    links = []
+    rest = list(data["data"][dev_type])
+    while rest:
+        text = get_hba_hcl_link.get_device_link(
+            {"data": {dev_type: rest}}, len(rest), pci_id, dev_type)
+        marker = "VSAN HCL link:"
+        if not text.startswith("Found PCI ID:") or marker not in text:
+            break
+        link = text.split(marker, 1)[1].strip()
+        index = next((i for i, e in enumerate(rest) if e.get("vcglink") == link
+                      and "/".join(str(e.get(k)) for k in ("vid", "did", "svid", "ssid")).lower()
+                      == pci_id.lower()), None)
+        if index is None:
+            break
+        del rest[index]
+        if link not in links:
+            links.append(link)
+    return links
+
+
+def _pci_result(data, dev_type, device):
+    parts = (device.vid, device.did, device.svid, device.ssid)
+    if not any(p and p != "?" for p in parts):
+        return HclResult("cannot check", detail="no PCI ID in the bundle")
+    if not all(p and p != "?" for p in parts):
+        return HclResult("cannot check", detail="subsystem IDs (SVID/SSID) unknown")
+    links = lookup_pci_id(data, dev_type, device.pci_id)
+    if links:
+        return HclResult("found", links)
+    return HclResult("no match", detail="PCI ID {} not in the {} list".format(
+        device.pci_id, dev_type))
+
+
+def check_controller(data, controller):
+    return _pci_result(data, "controller", controller)
+
+
+def check_nic(data, nic):
+    """HCL result for a NIC matched by PCI ID. vsan_bundle.py does not read NICs
+    from bundles yet (VST-006), so nothing calls this for now."""
+    return _pci_result(data, "nic", nic)
+
+
+def _is_nvme(disk):
+    return bool(disk.vid) or disk.vendor == "NVMe" or disk.name.startswith("t10.NVMe")
+
+
+def check_disk(data, disk, model_lookup=None):
+    """HCL result for a vSAN disk.
+
+    NVMe disks are PCI devices and are matched by PCI ID in the ssd list.
+    SAS and SATA disks have no PCI IDs; they go to model_lookup, if there is one.
+    """
+    if _is_nvme(disk):
+        return _pci_result(data, "ssd", disk)
+    dev_type = {True: "ssd", False: "hdd"}.get(disk.ssd)
+    if dev_type is None:
+        return HclResult("cannot check", detail="disk type (SSD or HDD) unknown")
+    if model_lookup is None:
+        return HclResult("not checked", detail=(
+            "SAS/SATA disks have no PCI ID and no model lookup was given"))
+    if not (disk.model or "").strip():
+        return HclResult("cannot check", detail="no model in the bundle")
+    links = []
+    for entry in model_lookup(data, disk, dev_type):
+        link = entry.get("vcglink")
+        if link and link not in links:
+            links.append(link)
+    if links:
+        return HclResult("found", links)
+    return HclResult("no match", detail="model {} not in the {} list".format(
+        disk.model, dev_type))
+
+
+def format_host(host, hcl=None, model_lookup=None):
     def show(value):
         if value is None:
             return "unknown"
@@ -315,6 +458,8 @@ def format_host(host):
         lines.append("    used by vSAN: {}  PCI ID: {}".format(show(c.used_by_vsan), pci))
         lines.append("    driver: {} {}  firmware: {}".format(
             show(c.driver_name), show(c.driver_version), show(c.firmware)))
+        if hcl is not None:
+            lines.append("    HCL: {}".format(check_controller(hcl, c)))
     lines.append("vSAN disks: {}".format(len(host.disks)))
     for d in host.disks:
         lines.append("  {}".format(d.name))
@@ -324,19 +469,49 @@ def format_host(host):
             show(d.tier), show(d.size_mib), show(d.adapter)))
         if d.vid:
             lines.append("    PCI ID: {}".format(d.pci_id or "{}/{}/?/?".format(d.vid, d.did)))
+        if hcl is not None:
+            lines.append("    HCL: {}".format(check_disk(hcl, d, model_lookup)))
     return "\n".join(lines)
 
 
+def _parse_args(argv):
+    """(folder, all.json path or None), or None if the arguments are wrong."""
+    args = list(argv)
+    all_json = None
+    flag = "--all-json"
+    for i, arg in enumerate(args):
+        if arg == flag:
+            if i + 1 >= len(args):
+                return None
+            all_json = args[i + 1]
+            del args[i:i + 2]
+            break
+        if arg.startswith(flag + "="):
+            all_json = arg[len(flag) + 1:]
+            del args[i]
+            break
+    if len(args) != 1 or args[0].startswith("-"):
+        return None
+    return args[0], all_json
+
+
 def main(argv):
-    if len(argv) != 1:
+    parsed = _parse_args(argv)
+    if parsed is None:
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    hosts = read_bundles(argv[0])
+    folder, all_json = parsed
+    hcl = None
+    if all_json is not None:
+        hcl = load_hcl(all_json)
+        if hcl is None:
+            return 1
+    hosts = read_bundles(folder)
     if not hosts:
-        print("No vm-support bundle (a folder with commands/) in: {}".format(argv[0]),
+        print("No vm-support bundle (a folder with commands/) in: {}".format(folder),
               file=sys.stderr)
         return 1
-    print("\n\n".join(format_host(h) for h in hosts))
+    print("\n\n".join(format_host(h, hcl, DISK_MODEL_LOOKUP) for h in hosts))
     return 0
 
 

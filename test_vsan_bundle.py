@@ -220,5 +220,135 @@ class TestFolderAndCommandLine(TempDirTest):
         self.assertIn("No vm-support bundle", err)
 
 
+HCL_SMALL = os.path.join(HERE, "fixtures", "hcl-small.json")
+PERC_LINKS = ["https://compatibilityguide.broadcom.com/detail?program=vsanio&productId=34859&persona=live",
+              "https://compatibilityguide.broadcom.com/detail?program=vsanio&productId=40001&persona=live"]
+
+
+def fake_model_lookup(data, disk, dev_type):
+    """Stands in for the VST-003/VST-004 matchers: model is a prefix of productid."""
+    model = (disk.model or "").strip().upper()
+    return [e for e in data["data"][dev_type]
+            if model and str(e.get("productid", "")).upper().startswith(model)]
+
+
+class TestHclCheck(TempDirTest):
+    """VST-005: with --all-json, controllers and disks are checked against all.json."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hcl = vsan_bundle.load_hcl(HCL_SMALL)
+        cls.esx65, = vsan_bundle.read_bundles(ESX65)
+        cls.nvme, = vsan_bundle.read_bundles(NVME)
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            status = vsan_bundle.main(list(argv))
+        return status, out.getvalue(), err.getvalue()
+
+    def test_controller_with_full_pci_id_gets_every_link(self):
+        raid = next(c for c in self.esx65.controllers if c.name == "vmhba0")
+        result = vsan_bundle.check_controller(self.hcl, raid)
+        self.assertEqual(result.status, "found")
+        self.assertEqual(result.links, PERC_LINKS)
+
+    def test_controller_with_unknown_subsystem_ids_cannot_be_checked(self):
+        ahci = next(c for c in self.esx65.controllers if c.name == "vmhba1")
+        result = vsan_bundle.check_controller(self.hcl, ahci)
+        self.assertEqual(result.status, "cannot check")
+        self.assertIn("subsystem", result.detail)
+
+    def test_controller_without_pci_id_cannot_be_checked(self):
+        usb = next(c for c in self.esx65.controllers if c.name == "vmhba32")
+        self.assertEqual(vsan_bundle.check_controller(self.hcl, usb).status, "cannot check")
+
+    def test_question_marks_count_as_unknown_ids(self):
+        partial = vsan_bundle.Controller("vmhba8", vid="8086", did="8d62", svid="?", ssid="?")
+        self.assertEqual(vsan_bundle.check_controller(self.hcl, partial).status, "cannot check")
+
+    def test_full_pci_id_not_in_hcl_is_no_match(self):
+        other = vsan_bundle.Controller("vmhba9", vid="1000", did="005d", svid="1028", ssid="0000")
+        self.assertEqual(vsan_bundle.check_controller(self.hcl, other).status, "no match")
+
+    def test_nvme_disk_with_unknown_subsystem_ids_cannot_be_checked(self):
+        disk, = self.nvme.disks
+        result = vsan_bundle.check_disk(self.hcl, disk, fake_model_lookup)
+        self.assertEqual(result.status, "cannot check")
+        self.assertIn("subsystem", result.detail)
+
+    def test_nvme_disk_with_full_pci_id_is_matched_in_ssd_list(self):
+        disk = vsan_bundle.Disk("t10.NVMe____X", vendor="NVMe",
+                                vid="8086", did="0953", svid="1590", ssid="00ba")
+        result = vsan_bundle.check_disk(self.hcl, disk)
+        self.assertEqual(result.status, "found")
+        self.assertEqual(result.links, [
+            "https://compatibilityguide.broadcom.com/detail?program=ssd&productId=40250&persona=live"])
+
+    def test_nic_is_matched_by_pci_id(self):
+        nic = vsan_bundle.Controller("vmnic0", vid="15b3", did="101f", svid="15b3", ssid="0014")
+        self.assertEqual(vsan_bundle.check_nic(self.hcl, nic).links, [
+            "https://compatibilityguide.broadcom.com/detail?program=rdmanic&productId=52097&persona=live"])
+
+    def test_sas_and_sata_disks_are_not_checked_without_a_model_matcher(self):
+        for disk in self.esx65.disks:
+            result = vsan_bundle.check_disk(self.hcl, disk)
+            self.assertEqual(result.status, "not checked")
+
+    def test_sas_and_sata_disks_use_a_plugged_in_model_matcher(self):
+        disks = {d.name: d for d in self.esx65.disks}
+        hdd = vsan_bundle.check_disk(self.hcl, disks[HDD], fake_model_lookup)
+        ssd = vsan_bundle.check_disk(self.hcl, disks[SSD], fake_model_lookup)
+        self.assertEqual(hdd.links, [
+            "https://compatibilityguide.broadcom.com/detail?program=hdd&productId=39279&persona=live"])
+        self.assertEqual(ssd.links, [
+            "https://compatibilityguide.broadcom.com/detail?program=ssd&productId=38824&persona=live"])
+        unknown = vsan_bundle.Disk("naa.x", model="NOSUCHDISK", ssd=False)
+        self.assertEqual(vsan_bundle.check_disk(self.hcl, unknown, fake_model_lookup).status,
+                         "no match")
+
+    def test_command_line_on_esx65_raid_fixture(self):
+        status, out, _ = self.run_main(ESX65, "--all-json", HCL_SMALL)
+        self.assertEqual(status, 0)
+        self.assertIn("HCL: found: " + "; ".join(PERC_LINKS), out)
+        self.assertIn("HCL: cannot check: subsystem IDs (SVID/SSID) unknown", out)
+        self.assertNotIn("HCL: not checked", out)
+        self.assertIn("HCL: found: https://compatibilityguide.broadcom.com/detail?program=hdd&productId=39279&persona=live", out)
+        self.assertIn("HCL: found: https://compatibilityguide.broadcom.com/detail?program=ssd&productId=38824&persona=live", out)
+
+    def test_disk_model_lookup_uses_the_shared_name_matcher(self):
+        self.assertIs(vsan_bundle.DISK_MODEL_LOOKUP, vsan_bundle.lookup_disk_by_model)
+        disks = {d.name: d for d in self.esx65.disks}
+        lookup = vsan_bundle.DISK_MODEL_LOOKUP
+        # Exact product ID for the SAS HDD; the SATA SSD model is cut to 16 characters
+        # ("INTEL SSDSC2BX80") and found as part of the product ID.
+        hdd = vsan_bundle.check_disk(self.hcl, disks[HDD], lookup)
+        ssd = vsan_bundle.check_disk(self.hcl, disks[SSD], lookup)
+        self.assertEqual(hdd.links, [
+            "https://compatibilityguide.broadcom.com/detail?program=hdd&productId=39279&persona=live"])
+        self.assertEqual(ssd.links, [
+            "https://compatibilityguide.broadcom.com/detail?program=ssd&productId=38824&persona=live"])
+        spaced = vsan_bundle.Disk("naa.y", model=" st1200mm0088\t", ssd=False)
+        self.assertEqual(vsan_bundle.check_disk(self.hcl, spaced, lookup).status, "found")
+        unknown = vsan_bundle.Disk("naa.x", model="NOSUCHDISK", ssd=False)
+        self.assertEqual(vsan_bundle.check_disk(self.hcl, unknown, lookup).status, "no match")
+        nomodel = vsan_bundle.Disk("naa.z", model="  ", ssd=True)
+        self.assertEqual(vsan_bundle.check_disk(self.hcl, nomodel, lookup).status, "cannot check")
+
+    def test_command_line_on_nvme_fixture(self):
+        status, out, _ = self.run_main("--all-json=" + HCL_SMALL, NVME)
+        self.assertEqual(status, 0)
+        self.assertEqual(out.count("HCL: cannot check: subsystem IDs (SVID/SSID) unknown"), 2)
+
+    def test_missing_all_json_fails_on_stderr(self):
+        status, out, err = self.run_main(ESX65, "--all-json", os.path.join(self.temp, "none.json"))
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("does not exist", err)
+
+    def test_all_json_flag_without_a_path_is_a_usage_error(self):
+        status, _, err = self.run_main(ESX65, "--all-json")
+        self.assertEqual(status, 2)
+        self.assertIn("--all-json", err)
+
 if __name__ == "__main__":
     unittest.main()
