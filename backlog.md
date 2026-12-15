@@ -95,14 +95,14 @@ Total **14** items: **P0 0**, **P1 5**, **P2 9**.
 
 ### VST-003 [P1] SSDs without PCI IDs cannot be looked up; lookup by model or part number is missing
 
-- **Size:** M  |  **Status:** open  |  **Depends on:** none  |  **Source:** README "Feature rodamp", unchecked item; related to closed [#1](https://github.com/vfedotovs/vsan-tools/issues/1)
+- **Size:** M  |  **Status:** done  |  **Depends on:** none  |  **Source:** README "Feature rodamp", unchecked item; related to closed [#1](https://github.com/vfedotovs/vsan-tools/issues/1)
 - **Description:** \`get_device_link\` skips any entry that lacks \`vid\`, \`did\`, \`svid\`, \`ssid\` or \`vcglink\`. That was the fix for #1 (crash on SSDs without a \`vid\` key), but it leaves those SSDs unfindable by PCI ID. **Measured** on the \`all.json\` of 15 Dec 2026: 4590 of 6958 SSD entries (66%) have no \`vid\`, so only 2368 can be found. The README lists "implement device lookup by model or part number" as open work; SSD entries carry \`model\`, \`productid\`, \`partnumber\` and \`vendor\`.
 - **Files affected:** \`get_hba_hcl_link.py\` (\`get_device_link\`, \`get_valid_input\`), \`test_get_hba_hcl_link.py\`, \`README.md\`
 - **Acceptance criteria:**
-  - [ ] When a PCI ID is not found for SSD, or when the user chooses it, the tool can search SSD entries by model, product ID or part number
-  - [ ] Several matches are all listed, with their HCL links
-  - [ ] Tests cover an SSD entry without PCI IDs found by model and by part number
-  - [ ] README roadmap item ticked when done
+  - [x] When a PCI ID is not found for SSD, or when the user chooses it, the tool can search SSD entries by model, product ID or part number
+  - [x] Several matches are all listed, with their HCL links
+  - [x] Tests cover an SSD entry without PCI IDs found by model and by part number
+  - [x] README roadmap item ticked when done
 
 ### VST-004 [P1] HDD lookup by PCI ID can never match
 
