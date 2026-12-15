@@ -1,0 +1,36 @@
+# CI for vsan-tools: run the unit tests on each supported Python.
+# `python3 -m unittest discover` runs both test_get_hba_hcl_link.py and test_vsan_bundle.py.
+# (run_tests.py runs only the first suite; see VST-009 in backlog.md.)
+# The tests use only the standard library, small bundled fixtures and temporary files,
+# so no dependencies are installed and no all.json download or network access is needed.
+name: ci
+
+on:
+  push:
+    branches: [main]  # other branches run through their pull request, so no commit runs twice
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only a newer push to the same pull request replaces a run; every main commit keeps its own.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The README says vsan_bundle.py needs Python 3.7 or later. GitHub no longer offers 3.7 on
+    # ubuntu-24.04 (only on the retiring ubuntu-22.04), so 3.8 is the oldest version tested here.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python3 --version
+      - run: python3 -m unittest discover -v
