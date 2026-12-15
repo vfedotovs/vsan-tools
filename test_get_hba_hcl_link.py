@@ -13,7 +13,11 @@ from get_hba_hcl_link import (
     print_hcl_statistics,
     get_device_link,
     get_valid_input,
-    get_device_choice
+    get_device_choice,
+    find_disks_by_identifier,
+    get_disk_links,
+    get_disk_query,
+    main
 )
 
 class TestHCLDataLoading(unittest.TestCase):
@@ -379,6 +383,179 @@ class TestIntegration(unittest.TestCase):
         result = get_device_link(test_data, 1, real_pci_id, "controller")
         expected = f"Found PCI ID: {real_pci_id}\nVSAN HCL link: http://example.com/broadcom-controller"
         self.assertEqual(result, expected)
+
+class TestHddIdentifierLookup(unittest.TestCase):
+    """VST-004: HDD entries carry no PCI IDs, so they are found by model, product ID or part number."""
+
+    def setUp(self):
+        # Small fixture shaped like the real all.json HDD entries (no vid/did/svid/ssid).
+        self.data = {
+            "data": {
+                "controller": [],
+                "ssd": [],
+                "nic": [],
+                "hdd": [
+                    {
+                        "id": 64087,
+                        "productid": "AL15SEB12EQ",
+                        "model": "1.2T 12G SAS 10K 2.5in 512e HDD UC Generic Module(PSBS)",
+                        "partnername": "New H3C Technologies Co., Ltd.",
+                        "vendor": "TOSHIBA",
+                        "capacity": 1200,
+                        "partnumber": "0231ASKE",
+                        "devicetype": "SAS",
+                        "vcglink": "https://example.com/hdd?productId=64087"
+                    },
+                    {
+                        "id": 64085,
+                        "productid": "AL15SEB12EQ",
+                        "model": "1.2T 12G SAS 10K 2.5in 512e HDD UC Generic Module(PSBS)(Spare Part)",
+                        "partnername": "New H3C Technologies Co., Ltd.",
+                        "vendor": "TOSHIBA",
+                        "capacity": 1200,
+                        "partnumber": "0231ASK1",
+                        "devicetype": "SAS",
+                        "vcglink": "https://example.com/hdd?productId=64085"
+                    },
+                    {
+                        # productid has trailing whitespace, as 192 real entries do
+                        "id": 40001,
+                        "productid": "AL14SEB120N ",
+                        "model": "1.2TB 10K 12Gbps SAS 2.5\"",
+                        "partnername": "Lenovo",
+                        "vendor": "TOSHIBA",
+                        "capacity": 1200,
+                        "partnumber": "00WG700",
+                        "devicetype": "SAS",
+                        "vcglink": "https://example.com/hdd?productId=40001"
+                    },
+                    {
+                        # empty part number, as 136 real entries have
+                        "id": 40002,
+                        "productid": "NA",
+                        "model": "2TB SAS 7.2K LFF LP DS HDD",
+                        "partnername": "Dell",
+                        "vendor": "SEAGATE",
+                        "capacity": 2000,
+                        "partnumber": "",
+                        "devicetype": "SAS",
+                        "vcglink": "https://example.com/hdd?productId=40002"
+                    }
+                ]
+            }
+        }
+        self.entries = self.data["data"]["hdd"]
+
+    def ids(self, matches):
+        return [m["id"] for m in matches]
+
+    def test_find_by_product_id(self):
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "AL15SEB12EQ")), [64087, 64085])
+
+    def test_find_by_part_number(self):
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "0231ASK1")), [64085])
+
+    def test_find_by_exact_model(self):
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, '1.2TB 10K 12Gbps SAS 2.5"')), [40001])
+
+    def test_find_by_partial_model(self):
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "spare part")), [64085])
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "7.2K LFF")), [40002])
+
+    def test_case_and_whitespace_insensitive(self):
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "  al15seb12eq ")), [64087, 64085])
+        # Stored productid "AL14SEB120N " has a trailing space
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "al14seb120n")), [40001])
+
+    def test_exact_match_wins_over_partial_model(self):
+        # "AL15SEB12EQ" is a product ID; it is not part of any model, so exact product ID matches are returned
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "AL15SEB12EQ")), [64087, 64085])
+        # Part number exact match should not be widened by model substrings
+        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "00WG700")), [40001])
+
+    def test_empty_query_or_empty_field_matches_nothing(self):
+        self.assertEqual(find_disks_by_identifier(self.entries, ""), [])
+        self.assertEqual(find_disks_by_identifier(self.entries, "   "), [])
+
+    def test_not_found(self):
+        self.assertEqual(find_disks_by_identifier(self.entries, "NO-SUCH-DISK"), [])
+        result = get_disk_links(self.data, "NO-SUCH-DISK", "hdd")
+        self.assertEqual(
+            result,
+            "No match found in all.json for provided HDD model, product ID or part number: NO-SUCH-DISK"
+        )
+
+    def test_pci_id_lookup_cannot_find_hdd(self):
+        # Documents the VST-004 bug in the PCI lookup: HDD entries have no PCI ID fields
+        result = get_device_link(self.data, 4, "15ad/07c0/15ad/07c0", "hdd")
+        self.assertIn("No match found", result)
+
+    def test_single_match_output_has_link(self):
+        result = get_disk_links(self.data, "0231ASKE", "hdd")
+        self.assertIn("Found 1 HDD match for: 0231ASKE", result)
+        self.assertIn("VSAN HCL link: https://example.com/hdd?productId=64087", result)
+
+    def test_multiple_matches_all_listed_with_links(self):
+        result = get_disk_links(self.data, "AL15SEB12EQ", "hdd")
+        self.assertIn("Found 2 HDD matches for: AL15SEB12EQ", result)
+        self.assertIn("https://example.com/hdd?productId=64087", result)
+        self.assertIn("https://example.com/hdd?productId=64085", result)
+        self.assertIn("(Spare Part)", result)
+
+    def test_empty_part_number_printed_as_dash(self):
+        result = get_disk_links(self.data, "40002", "hdd")
+        self.assertIn("No match", result)
+        result = get_disk_links(self.data, "2TB SAS 7.2K LFF LP DS HDD", "hdd")
+        self.assertIn("part number: -", result)
+
+    @patch('builtins.input', return_value='  AL15SEB12EQ ')
+    def test_get_disk_query_prompts_for_model(self, mock_input):
+        with patch('sys.stdout', new=StringIO()) as fake_output:
+            result = get_disk_query()
+        self.assertEqual(result, "AL15SEB12EQ")
+        mock_input.assert_called_once_with("Please enter the HDD model, product ID or part number: ")
+        self.assertIn("Valid input received: AL15SEB12EQ", fake_output.getvalue())
+
+    @patch('builtins.input', side_effect=['   ', '00WG700'])
+    def test_get_disk_query_rejects_empty(self, mock_input):
+        with patch('sys.stdout', new=StringIO()) as fake_output:
+            result = get_disk_query()
+        self.assertEqual(result, "00WG700")
+        self.assertIn("Invalid input", fake_output.getvalue())
+
+    @patch('builtins.input', side_effect=EOFError())
+    def test_get_disk_query_eof(self, mock_input):
+        with patch('sys.stdout', new=StringIO()):
+            with self.assertRaises(SystemExit):
+                get_disk_query()
+
+    def run_main(self, answers, tmpdir):
+        cwd = os.getcwd()
+        with open(os.path.join(tmpdir, "all.json"), "w") as f:
+            json.dump(self.data, f)
+        try:
+            os.chdir(tmpdir)
+            with patch('builtins.input', side_effect=answers) as mock_input:
+                with patch('sys.stdout', new=StringIO()) as fake_output:
+                    main()
+            prompts = [c.args[0] for c in mock_input.call_args_list if c.args]
+            return fake_output.getvalue(), prompts
+        finally:
+            os.chdir(cwd)
+
+    def test_main_hdd_choice_asks_for_model_and_finds_links(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output, prompts = self.run_main(['2', 'AL15SEB12EQ'], tmpdir)
+        self.assertIn("Please enter the HDD model, product ID or part number: ", prompts)
+        self.assertNotIn("Please enter the input in format XXXX/XXXX/XXXX/XXXX: ", prompts)
+        self.assertIn("Found 2 HDD matches for: AL15SEB12EQ", output)
+        self.assertIn("https://example.com/hdd?productId=64085", output)
+
+    def test_main_controller_choice_still_asks_for_pci_id(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output, prompts = self.run_main(['1', '1000/0014/1137/020e'], tmpdir)
+        self.assertIn("Please enter the input in format XXXX/XXXX/XXXX/XXXX: ", prompts)
+        self.assertNotIn("Please enter the HDD model, product ID or part number: ", prompts)
 
 if __name__ == '__main__':
     # Create test suite

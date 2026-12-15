@@ -106,13 +106,13 @@ Total **14** items: **P0 0**, **P1 5**, **P2 9**.
 
 ### VST-004 [P1] HDD lookup by PCI ID can never match
 
-- **Size:** S  |  **Status:** open  |  **Depends on:** none
+- **Size:** S  |  **Status:** done  |  **Depends on:** none
 - **Description:** The HDD option (2) asks for a PCI ID in the \`XXXX/XXXX/XXXX/XXXX\` format and searches the \`hdd\` list. **Measured:** none of the 1933 HDD entries in the \`all.json\` of 15 Dec 2026 has \`vid\`, \`did\`, \`svid\` or \`ssid\`; they are keyed by \`productid\`, \`model\`, \`partnumber\`, \`vendor\` and \`capacity\`. **Verified:** every HDD lookup therefore ends in "No match found". Not filed as an issue.
 - **Files affected:** \`get_hba_hcl_link.py\` (\`get_device_choice\`, \`get_valid_input\`, \`get_device_link\`), \`test_get_hba_hcl_link.py\`
 - **Acceptance criteria:**
-  - [ ] The HDD option asks for a model, product ID or part number instead of a PCI ID, and finds matching HDD entries (can share the lookup from VST-003)
-  - [ ] Test with an HDD entry from \`test_data.json\` or a small fixture
-  - [ ] README example or text updated if the prompt changes
+  - [x] The HDD option asks for a model, product ID or part number instead of a PCI ID, and finds matching HDD entries (can share the lookup from VST-003)
+  - [x] Test with an HDD entry from \`test_data.json\` or a small fixture
+  - [x] README example or text updated if the prompt changes
 
 ## Features
 
