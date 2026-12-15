@@ -70,6 +70,10 @@ Found PCI ID: 1e0f/001F/1028/222B
 VSAN HCL link: https://compatibilityguide.broadcom.com/detail?program=ssd&productId=56780&persona=live
 ```
 
+The HDD option (2) asks for a model, product ID or part number instead of a PCI ID,
+because HDD entries in `all.json` have no PCI IDs. Every matching entry is listed
+with its HCL link.
+
 ## Read a vm-support bundle
 
 Print the ESXi release, the storage controllers and the disks vSAN uses, from one

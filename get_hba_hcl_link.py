@@ -110,6 +110,81 @@ def get_valid_input():
             print("\nEnd of input reached.")
             sys.exit(0)
 
+def _normalize_disk_text(value) -> str:
+    """Normalize a disk identifier for comparison (VST-004).
+
+    Case-insensitive, ignores surrounding and repeated whitespace.
+    """
+    if value is None:
+        return ""
+    return " ".join(str(value).split()).lower()
+
+def find_disks_by_identifier(entries: list, query: str) -> list:
+    """Find disk entries by model, product ID or part number (VST-004).
+
+    HDD entries in all.json carry no PCI IDs, so they are looked up by
+    productid, partnumber or model. Matching ignores case and extra
+    whitespace. An exact match on any of the three fields wins; if there is
+    none, entries whose model contains the query are returned, so a partial
+    model name still finds the disk. Every match is returned, in file
+    order. The same helper can serve SSDs, which use the same fields
+    (VST-003).
+    """
+    needle = _normalize_disk_text(query)
+    if not needle:
+        return []
+
+    exact = []
+    partial = []
+    for entry in entries:
+        fields = [_normalize_disk_text(entry.get(key)) for key in ('productid', 'partnumber', 'model')]
+        if needle in [field for field in fields if field]:
+            exact.append(entry)
+        elif needle in fields[2]:
+            partial.append(entry)
+    return exact if exact else partial
+
+def get_disk_links(data, query: str, dev_type: str = 'hdd') -> str:
+    """Get HCL links for disks matching a model, product ID or part number."""
+    try:
+        matches = find_disks_by_identifier(data['data'][dev_type], query)
+        label = dev_type.upper()
+
+        if not matches:
+            return f"No match found in all.json for provided {label} model, product ID or part number: {query}"
+
+        noun = "match" if len(matches) == 1 else "matches"
+        lines = [f"Found {len(matches)} {label} {noun} for: {query}"]
+        for entry in matches:
+            lines.append(
+                f"  {entry.get('vendor', 'unknown')} {entry.get('productid', '')} | "
+                f"{entry.get('model', '')} | part number: {entry.get('partnumber') or '-'} | "
+                f"partner: {entry.get('partnername', 'unknown')}"
+            )
+            lines.append(f"  VSAN HCL link: {entry.get('vcglink', 'unknown')}")
+        return "\n".join(lines)
+
+    except Exception as e:
+        return f"Error searching for device: {e}"
+
+def get_disk_query():
+    """Get a disk model, product ID or part number from user."""
+    while True:
+        try:
+            user_input = input("Please enter the HDD model, product ID or part number: ").strip()
+
+            if user_input:
+                print(f"Valid input received: {user_input}")
+                return user_input
+            print("Invalid input. Please enter a model, product ID or part number.")
+
+        except KeyboardInterrupt:
+            print("\nOperation cancelled by user.")
+            sys.exit(0)
+        except EOFError:
+            print("\nEnd of input reached.")
+            sys.exit(0)
+
 def get_device_choice():
     """Get device type choice from user."""
     choices = {
@@ -168,6 +243,17 @@ def main():
         
         # Get user input
         user_device_choice = get_device_choice()
+        # HDD entries have no PCI IDs, so look them up by model, product ID or part number (VST-004)
+        if user_device_choice == 'hdd':
+            user_disk_input = get_disk_query()
+
+            print(f"DEBUG: User selected device type: {user_device_choice}")
+            print(f"DEBUG: User provided model, product ID or part number: {user_disk_input}")
+
+            print("-- Get HCL link result ---")
+            print(get_disk_links(data, user_disk_input, 'hdd'))
+            return
+
         user_pcid_device_input = get_valid_input()
         
         print(f"DEBUG: User selected device type: {user_device_choice}")
