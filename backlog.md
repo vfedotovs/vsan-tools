@@ -171,13 +171,13 @@ Total **14** items: **P0 0**, **P1 5**, **P2 9**.
 
 ### VST-010 [P1] Update the README: typo, stale roadmap, missing helper docs
 
-- **Size:** S  |  **Status:** open  |  **Depends on:** none
+- **Size:** S  |  **Status:** done  |  **Depends on:** none
 - **Description:** \`README.md\` has the heading "Feature rodamp" (roadmap). Its checklist still shows "Implement PCID load from ESXI vm-support log bundle configuration files" as not done, although PR #5 added \`vsan_bundle.py\`. The README does not mention \`all.json\` being needed next to \`get_hba_hcl_link.py\` except inside the sample output, and says nothing about the shell scripts or \`improved_all_file_finder.py\`. The \`get_hba_hcl_link.py\` sample output still shows the old \`http://www.vmware.com/resources/compatibility/...\` links; **verified** that \`all.json\` now returns \`https://compatibilityguide.broadcom.com/detail?...\` links.
 - **Files affected:** \`README.md\`
 - **Acceptance criteria:**
-  - [ ] Heading fixed; roadmap reflects PR #5 (partly done, HCL check still to do)
-  - [ ] Short section on how to get \`all.json\` and on the older helpers, or a note that they are legacy
-  - [ ] Sample output matches current \`all.json\` links, or says links may differ
+  - [x] Heading fixed; roadmap reflects PR #5 (partly done, HCL check still to do)
+  - [x] Short section on how to get \`all.json\` and on the older helpers, or a note that they are legacy
+  - [x] Sample output matches current \`all.json\` links, or says links may differ
 
 ### VST-011 [P2] Decide the fate of the older shell and Python helpers
 
