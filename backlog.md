@@ -150,7 +150,7 @@ Total **14** items: **P0 0**, **P1 5**, **P2 9**.
 
 ### VST-008 [P1] Add a GitHub Actions workflow that runs the tests
 
-- **Size:** S  |  **Status:** implemented; TEST_README.md mention pending  |  **Depends on:** none
+- **Size:** S  |  **Status:** done  |  **Depends on:** none
 - **Description:** The repository has no workflows, so pull requests get no automatic test run. The tests need only the standard library. **Verified:** \`python3 -m unittest discover\` passes 44 tests on Python 3.13.5. The README says \`vsan_bundle.py\` needs Python 3.7 or later, and \`TEST_README.md\` says 3.6+.
 - **Files affected:** \`.github/workflows/ci.yml\` (new)
 - **Acceptance criteria:**
