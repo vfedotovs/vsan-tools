@@ -156,7 +156,7 @@ Total **14** items: **P0 0**, **P1 5**, **P2 9**.
 - **Acceptance criteria:**
   - [x] A workflow runs \`python3 -m unittest discover\` on pushes and pull requests (`.github/workflows/ci.yml`)
   - [x] It runs on the oldest supported Python and on a current one (matrix 3.8 to 3.13 on ubuntu-24.04; 3.7, the README's minimum, is only offered on the retiring ubuntu-22.04 runner, so it is not tested)
-  - [ ] \`TEST_README.md\` mentions the workflow
+  - [x] \`TEST_README.md\` mentions the workflow
 
 ### VST-009 [P2] \`run_tests.py\` skips the \`vsan_bundle\` tests
 
