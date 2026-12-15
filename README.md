@@ -30,8 +30,9 @@ ID as `VID/DID/SVID/SSID`:
 
 Known limits:
 
-- The lookup matches on PCI ID only. No HDD entries in `all.json` carry PCI IDs,
-  so the HDD choice finds nothing, and many SSD entries have none either.
+- Controller, NIC and SSD lookups match on PCI ID only, and many SSD entries in
+  `all.json` have no PCI ID. HDDs are looked up by model, product ID or part
+  number instead (see below).
 - Every run prints two `DEBUG:` lines after the PCI ID is entered.
 
 Sample output, captured with the `all.json` published on 15 Dec 2026. The item
