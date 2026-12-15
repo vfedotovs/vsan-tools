@@ -14,7 +14,7 @@ from get_hba_hcl_link import (
     get_device_link,
     get_valid_input,
     get_device_choice,
-    find_disks_by_identifier,
+    find_devices_by_name,
     get_disk_links,
     get_disk_query,
     main
@@ -450,35 +450,35 @@ class TestHddIdentifierLookup(unittest.TestCase):
         return [m["id"] for m in matches]
 
     def test_find_by_product_id(self):
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "AL15SEB12EQ")), [64087, 64085])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "AL15SEB12EQ")), [64087, 64085])
 
     def test_find_by_part_number(self):
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "0231ASK1")), [64085])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "0231ASK1")), [64085])
 
     def test_find_by_exact_model(self):
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, '1.2TB 10K 12Gbps SAS 2.5"')), [40001])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", '1.2TB 10K 12Gbps SAS 2.5"')), [40001])
 
     def test_find_by_partial_model(self):
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "spare part")), [64085])
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "7.2K LFF")), [40002])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "spare part")), [64085])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "7.2K LFF")), [40002])
 
     def test_case_and_whitespace_insensitive(self):
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "  al15seb12eq ")), [64087, 64085])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "  al15seb12eq ")), [64087, 64085])
         # Stored productid "AL14SEB120N " has a trailing space
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "al14seb120n")), [40001])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "al14seb120n")), [40001])
 
     def test_exact_match_wins_over_partial_model(self):
         # "AL15SEB12EQ" is a product ID; it is not part of any model, so exact product ID matches are returned
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "AL15SEB12EQ")), [64087, 64085])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "AL15SEB12EQ")), [64087, 64085])
         # Part number exact match should not be widened by model substrings
-        self.assertEqual(self.ids(find_disks_by_identifier(self.entries, "00WG700")), [40001])
+        self.assertEqual(self.ids(find_devices_by_name(self.data, "hdd", "00WG700")), [40001])
 
     def test_empty_query_or_empty_field_matches_nothing(self):
-        self.assertEqual(find_disks_by_identifier(self.entries, ""), [])
-        self.assertEqual(find_disks_by_identifier(self.entries, "   "), [])
+        self.assertEqual(find_devices_by_name(self.data, "hdd", ""), [])
+        self.assertEqual(find_devices_by_name(self.data, "hdd", "   "), [])
 
     def test_not_found(self):
-        self.assertEqual(find_disks_by_identifier(self.entries, "NO-SUCH-DISK"), [])
+        self.assertEqual(find_devices_by_name(self.data, "hdd", "NO-SUCH-DISK"), [])
         result = get_disk_links(self.data, "NO-SUCH-DISK", "hdd")
         self.assertEqual(
             result,

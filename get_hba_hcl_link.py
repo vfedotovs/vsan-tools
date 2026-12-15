@@ -89,6 +89,107 @@ def get_device_link(data, dev_list_len: int, dev_pci_id: str, dev_type: str) -> 
     except Exception as e:
         return f"Error searching for device: {e}"
 
+# Fields searched by find_devices_by_name, for entries that have no PCI IDs.
+NAME_FIELDS = ('model', 'productid', 'partnumber')
+
+def normalize_name(value) -> str:
+    """Case-fold a model, product ID or part number and collapse its whitespace."""
+    if value is None:
+        return ''
+    return ' '.join(str(value).replace('\xa0', ' ').split()).casefold()
+
+def find_devices_by_name(data, dev_type: str, query: str) -> list:
+    """Find entries of dev_type by model, product ID or part number.
+
+    The one name matcher for SSDs (VST-003) and HDDs (VST-004), whose
+    all.json entries often carry no PCI IDs. The comparison ignores case and
+    whitespace (leading, trailing and repeated, including tabs and
+    non-breaking spaces). Entries where one of the fields equals the query
+    are returned; only if there is no such entry are entries where a field
+    contains the query returned. All matches are returned, in file order.
+    """
+    wanted = normalize_name(query)
+    if not wanted:
+        return []
+
+    exact = []
+    partial = []
+    for device in data['data'][dev_type]:
+        values = [normalize_name(device.get(field)) for field in NAME_FIELDS]
+        values = [value for value in values if value]
+        if wanted in values:
+            exact.append(device)
+        elif any(wanted in value for value in values):
+            partial.append(device)
+    return exact if exact else partial
+
+def format_device_matches(matches: list, query: str, dev_type: str) -> str:
+    """Format every match from find_devices_by_name with its HCL link."""
+    label = dev_type.upper()
+    if not matches:
+        return f"No {label} match found in all.json for model, product ID or part number: {query}"
+
+    lines = [f"Found {len(matches)} {label} match(es) for: {query}"]
+    for number, device in enumerate(matches, 1):
+        model = ' '.join(str(device.get('model') or '').replace('\xa0', ' ').split()) or 'unknown'
+        lines.append(f"{number}. model: {model}")
+        lines.append(f"   product ID: {device.get('productid') or 'unknown'}"
+                     f" | part number: {device.get('partnumber') or 'unknown'}"
+                     f" | vendor: {device.get('partnername') or device.get('vendor') or 'unknown'}")
+        lines.append(f"   VSAN HCL link: {device.get('vcglink') or 'no HCL link'}")
+    return '\n'.join(lines)
+
+def get_ssd_search_input():
+    """Ask how to search SSDs: by PCI ID, or by model, product ID or part number.
+
+    Returns ("pci", pci_id) or ("name", query).
+    """
+    while True:
+        try:
+            print("\nSearch SSD by:")
+            print("1: PCI ID")
+            print("2: model, product ID or part number")
+            choice = input("Enter the number corresponding to your choice: ").strip()
+            if choice not in ('1', '2'):
+                print("Invalid input. Please enter 1 or 2.")
+                continue
+
+            if choice == '1':
+                return "pci", get_valid_input()
+
+            while True:
+                query = input("Enter the SSD model, product ID or part number: ").strip()
+                if query:
+                    return "name", query
+                print("Please enter a model, product ID or part number.")
+
+        except KeyboardInterrupt:
+            print("\nOperation cancelled by user.")
+            sys.exit(0)
+        except EOFError:
+            print("\nEnd of input reached.")
+            sys.exit(0)
+
+def lookup_ssd_by_name(data, query: str) -> str:
+    """Look up SSD entries by model, product ID or part number and format them."""
+    return format_device_matches(find_devices_by_name(data, 'ssd', query), query, 'ssd')
+
+def ask_ssd_name_after_miss():
+    """After an SSD PCI ID was not found, optionally ask for a name to search by.
+
+    Returns the query, or None if the user leaves it empty.
+    """
+    try:
+        query = input("Enter an SSD model, product ID or part number to search by name, "
+                      "or press Enter to skip: ").strip()
+    except KeyboardInterrupt:
+        print("\nOperation cancelled by user.")
+        sys.exit(0)
+    except EOFError:
+        print("\nEnd of input reached.")
+        sys.exit(0)
+    return query or None
+
 def get_valid_input():
     """Get valid PCI ID input from user."""
     pattern = r'^[a-zA-Z0-9]{4}/[a-zA-Z0-9]{4}/[a-zA-Z0-9]{4}/[a-zA-Z0-9]{4}$'
@@ -110,44 +211,10 @@ def get_valid_input():
             print("\nEnd of input reached.")
             sys.exit(0)
 
-def _normalize_disk_text(value) -> str:
-    """Normalize a disk identifier for comparison (VST-004).
-
-    Case-insensitive, ignores surrounding and repeated whitespace.
-    """
-    if value is None:
-        return ""
-    return " ".join(str(value).split()).lower()
-
-def find_disks_by_identifier(entries: list, query: str) -> list:
-    """Find disk entries by model, product ID or part number (VST-004).
-
-    HDD entries in all.json carry no PCI IDs, so they are looked up by
-    productid, partnumber or model. Matching ignores case and extra
-    whitespace. An exact match on any of the three fields wins; if there is
-    none, entries whose model contains the query are returned, so a partial
-    model name still finds the disk. Every match is returned, in file
-    order. The same helper can serve SSDs, which use the same fields
-    (VST-003).
-    """
-    needle = _normalize_disk_text(query)
-    if not needle:
-        return []
-
-    exact = []
-    partial = []
-    for entry in entries:
-        fields = [_normalize_disk_text(entry.get(key)) for key in ('productid', 'partnumber', 'model')]
-        if needle in [field for field in fields if field]:
-            exact.append(entry)
-        elif needle in fields[2]:
-            partial.append(entry)
-    return exact if exact else partial
-
 def get_disk_links(data, query: str, dev_type: str = 'hdd') -> str:
     """Get HCL links for disks matching a model, product ID or part number."""
     try:
-        matches = find_disks_by_identifier(data['data'][dev_type], query)
+        matches = find_devices_by_name(data, dev_type, query)
         label = dev_type.upper()
 
         if not matches:
@@ -254,15 +321,26 @@ def main():
             print(get_disk_links(data, user_disk_input, 'hdd'))
             return
 
-        user_pcid_device_input = get_valid_input()
-        
+        if user_device_choice == 'ssd':
+            search_by, user_input = get_ssd_search_input()
+        else:
+            search_by, user_input = "pci", get_valid_input()
+
         print(f"DEBUG: User selected device type: {user_device_choice}")
-        print(f"DEBUG: User provided pcid: {user_pcid_device_input}")
-        
+        print(f"DEBUG: User provided {'pcid' if search_by == 'pci' else 'model, product ID or part number'}: {user_input}")
+
         # Lookup device
         print("-- Get HCL link result ---")
-        result = get_device_link(data, stats[user_device_choice], user_pcid_device_input, user_device_choice)
-        print(result)
+        if search_by == "name":
+            print(lookup_ssd_by_name(data, user_input))
+        else:
+            result = get_device_link(data, stats[user_device_choice], user_input, user_device_choice)
+            print(result)
+            # Many SSDs have no PCI IDs, so offer a search by name when the PCI ID is not found.
+            if user_device_choice == 'ssd' and result.startswith("No match found"):
+                query = ask_ssd_name_after_miss()
+                if query:
+                    print(lookup_ssd_by_name(data, query))
         
     except KeyboardInterrupt:
         print("\nOperation cancelled by user.")

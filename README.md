@@ -30,9 +30,9 @@ ID as `VID/DID/SVID/SSID`:
 
 Known limits:
 
-- Controller, NIC and SSD lookups match on PCI ID only, and many SSD entries in
-  `all.json` have no PCI ID. HDDs are looked up by model, product ID or part
-  number instead (see below).
+- Controller and NIC lookups match on PCI ID only. Many SSD and all HDD entries
+  in `all.json` have no PCI ID, so SSDs can also be searched, and HDDs are
+  searched, by model, product ID or part number (see below).
 - Every run prints two `DEBUG:` lines after the PCI ID is entered.
 
 Sample output, captured with the `all.json` published on 15 Dec 2026. The item
@@ -74,6 +74,11 @@ VSAN HCL link: https://compatibilityguide.broadcom.com/detail?program=ssd&produc
 The HDD option (2) asks for a model, product ID or part number instead of a PCI ID,
 because HDD entries in `all.json` have no PCI IDs. Every matching entry is listed
 with its HCL link.
+
+The SSD option (4) first asks whether to search by PCI ID or by model, product ID
+or part number. If a PCI ID search finds nothing, it offers a search by name.
+Both options use the same matcher: it ignores case and whitespace, and prefers
+exact matches over partial ones.
 
 ## Read a vm-support bundle
 
